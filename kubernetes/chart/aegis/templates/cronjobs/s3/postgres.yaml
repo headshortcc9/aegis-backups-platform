@@ -1,0 +1,66 @@
+{{- $default := .Values.global }}
+{{- if and (eq .Values.postgres.type "logical") (.Values.global.enabled.mysql) }}
+{{- range .Values.postgres.servers }}
+{{- $server := . }}
+{{- $storage := .storage }}
+{{- range $dbName, $db := .databases }}
+{{- $safeDbName := $dbName | lower | replace "_" "-" }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pg-backup-{{ $server.name }}-{{ $safeDbName }}
+  labels:
+    app: aegis-pg-backup
+    server: {{ $server.name }}
+    database: {{ $dbName }}
+spec:
+  schedule: "{{ $db.cron }}"
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: Never
+          volumes:
+            - name: backup-data
+              emptyDir: {}
+          initContainers:
+            - name: backup
+              image: {{ $.Values.postgres.image }}
+              volumeMounts:
+                - name: backup-data
+                  mountPath: /backups
+              env:
+                - name: HOST
+                  value: {{ $server.connection.host }}
+                - name: PORT
+                  value: "{{ $server.connection.port }}"
+                - name: DATABASE
+                  value: {{ $dbName }}
+                - name: USER
+                  value: {{ $db.user | default $server.connection.user }}
+                - name: PGPASSWORD
+                  value: {{ $db.password | default $server.connection.password }}
+                - name: RETENTION
+                  value: {{ $db.retention | default $default.retention }}
+              command:
+                - /bin/bash
+                - -c
+                - |
+                  set -e
+                  echo "Backing up {{ $server.name }}/{{ $dbName }}"
+                  pg_dump \
+                    -h "$HOST" \
+                    -p "$PORT" \
+                    -U "$USER" \
+                    "$DATABASE" \
+                    | gzip > /backups/{{ $server.name }}_{{ $dbName }}_$(date +%F_%H%M).sql.gz
+          containers:
+{{ include "s3Uploader" (dict "storage" $storage "dbName" $dbName "retention" ($db.retention 
+| default $default.retention)) | indent 12 }}
+{{- end }}
+{{- end }}
+{{- end }}

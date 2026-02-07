@@ -1,0 +1,161 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+  
+    "properties": {
+      "global": {
+        "type": "object",
+        "required": ["retention", "enabled"],
+        "properties": {
+          "imageRegistry": {
+            "type": "string"
+          },
+          "imagePullSecrets": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "defaultStorageClass": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "object",
+            "required": ["postgres", "mysql"],
+            "properties": {
+              "postgres": { "type": "boolean" },
+              "mysql": { "type": "boolean" }
+            }
+          },
+          "retention": {
+            "type": "string",
+            "pattern": "^[0-9]+(d|h|m)$",
+            "description": "Retention time like 7d, 24h, 60m"
+          }
+        }
+      },
+  
+      "images": {
+        "type": "object",
+        "properties": {
+          "minio": {
+            "type": "object",
+            "required": ["repository", "tag"],
+            "properties": {
+              "repository": { "type": "string" },
+              "tag": { "type": "string" }
+            }
+          },
+          "cronjob": {
+            "type": "object",
+            "required": ["repository", "tag"],
+            "properties": {
+              "repository": { "type": "string" },
+              "tag": { "type": "string" }
+            }
+          },
+          "postgres": {
+            "type": "object",
+            "required": ["repository", "tag"],
+            "properties": {
+              "repository": { "type": "string" },
+              "tag": { "type": "string" }
+            }
+          },
+          "mysql": {
+            "type": "object",
+            "required": ["repository", "tag"],
+            "properties": {
+              "repository": { "type": "string" },
+              "tag": { "type": "string" }
+            }
+          }
+        }
+      },
+  
+      "postgres": {
+        "$ref": "#/definitions/databaseEngine"
+      },
+  
+      "mysql": {
+        "$ref": "#/definitions/databaseEngine"
+      }
+    },
+  
+    "definitions": {
+      "databaseEngine": {
+        "type": "object",
+        "required": ["type", "image", "servers"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["logical", "disk"]
+          },
+          "image": {
+            "type": "string"
+          },
+          "servers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["name", "storage", "connection", "databases"],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+  
+                "storage": {
+                  "type": "object",
+                  "required": ["host", "accessKey", "secretKey", "bucket"],
+                  "properties": {
+                    "host": { "type": "string" },
+                    "accessKey": { "type": "string" },
+                    "secretKey": { "type": "string" },
+                    "bucket": { "type": "string" },
+                    "prefix": { "type": "string" }
+                  }
+                },
+  
+                "connection": {
+                  "type": "object",
+                  "required": ["host", "port", "user", "password"],
+                  "properties": {
+                    "host": { "type": "string" },
+                    "port": { "type": "integer" },
+                    "user": { "type": "string" },
+                    "password": { "type": "string" }
+                  }
+                },
+  
+                "databases": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": {
+                    "type": "object",
+                    "required": ["cron"],
+                    "properties": {
+                      "cron": {
+                        "type": "string",
+                        "pattern": "^([0-9*/,-]+\\s){4}[0-9*/,-]+$",
+                        "description": "Standard cron format"
+                      },
+                      "user": {
+                        "type": "string"
+                      },
+                      "password": {
+                        "type": "string"
+                      },
+                      "retention": {
+                        "type": "string",
+                        "pattern": "^[0-9]+(d|h|m)$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  

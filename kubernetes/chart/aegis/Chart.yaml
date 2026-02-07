@@ -1,0 +1,23 @@
+apiVersion: v2
+name: aegis-backups
+description: Helm chart for deploying Aegis Platform
+
+type: application
+
+version: 1.0.0
+appVersion: "1.0.0"
+
+keywords:
+  - database
+  - backups
+  - kubernetes
+  - helm
+
+home: https://my-app.example.com
+
+sources:
+  - https://github.com/my-org/my-app
+
+maintainers:
+  - name: Nghia Nguyen
+    email: nghianx.t94@gmail.com

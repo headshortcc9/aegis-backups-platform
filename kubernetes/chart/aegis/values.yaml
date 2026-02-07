@@ -1,0 +1,95 @@
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+  defaultStorageClass: ""
+  enabled:
+    postgres: true
+    mysql: false
+  retention: 7d
+
+images:
+  minio:
+    repository: myorg/myapp
+    tag: "1.2.3"
+
+  cronjob:
+    repository: myorg/cleanup
+    tag: "0.4.0"
+
+  postgres:
+    repository: busybox
+    tag: latest
+
+  mysql:
+    repository: busybox
+    tag: latest
+
+postgres:
+  type: logical
+  image: postgres:18.1
+  servers:
+    - name: ion
+      storage:
+        host: http://my-minio.default:9000
+        accessKey: admin
+        secretKey: QvBvM2hROx
+        bucket: database-backups
+        prefix: ion
+      connection:
+        host: postgresql.default
+        port: 5432
+        user: postgres
+        password: 4qAVjky0mD
+      databases:
+        demo_db:
+          cron: "*/2 * * * *"
+          user: "postgres"
+          password: "4qAVjky0mD"
+          retention: 4m
+        idm_beta:
+          cron: "*/1 * * * *"
+          retention: 2m
+
+mysql:
+  type: logical
+  image: mysql:14.1
+  servers:
+    - name: minidkp
+      storage:
+        host: https://bt-s3-ext.bt.systems
+        accessKey: aes0re1Run
+        secretKey: dia0ooghai6weezeev8Degh4rulai1ij
+        bucket: database-backups
+        prefix: ion
+      connection:
+        host: 10.12.0.12
+        port: 5432
+        user: backups
+        password: password
+      databases:
+        idm:
+          cron: "0 0 0 0 0"
+          user: "idm"
+          password: "pass"
+          retention: 1d
+        ailog:
+          cron: "0 0 0 0 0"
+    - name: ic
+      storage:
+        host: https://bt-s3-ext.bt.systems
+        accessKey: aes0re1Run
+        secretKey: dia0ooghai6weezeev8Degh4rulai1ij
+        bucket: database-backups
+      connection:
+        host: 10.12.0.12
+        port: 5432
+        user: backups
+        password: password
+      databases:
+        idm:
+          cron: "0 0 0 0 0"
+          user: "idm"
+          password: "pass"
+          retention: 1d
+        ailog:
+          cron: "0 0 0 0 0"
